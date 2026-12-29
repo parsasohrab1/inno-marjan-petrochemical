@@ -338,22 +338,22 @@ jobs:
             echo "image_tag=sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Render .env from secret (or fallback)
+      - name: Render .env with ephemeral staging-only secret
         run: |
-          mkdir -p deploy
+          umask 077
+          STAGING_JWT_SECRET="$(openssl rand -hex 32)"
           cat > .env <<EOF
           MRTO_IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.image_tag }}
-          MRTO_JWT_SECRET=${{ secrets.MRTO_JWT_SECRET || 'staging-jwt-change-me' }}
+          MRTO_JWT_SECRET=${STAGING_JWT_SECRET}
           MRTO_DB_PATH=/app/data/mrto.sqlite3
           MRTO_MODELS_DIR=/app/models
           ENV=staging
           EOF
-          echo "---- .env ----"
-          grep -v SECRET .env || true
+          unset STAGING_JWT_SECRET
 
       - name: Deploy stack
         run: |
-          docker compose -f docker-compose.yml --env-file .env config
+          docker compose -f docker-compose.yml --env-file .env config --quiet
           docker compose -f docker-compose.yml --env-file .env up -d --quiet-pull
           sleep 12
 
@@ -365,7 +365,7 @@ jobs:
             fi
             echo "Attempt $i failed, retrying..."; sleep 5
           done
-          echo "Health check failed"; docker compose logs; exit 1
+          echo "Health check failed"; exit 1
 
       - name: Smoke test — deep health (DB + schema + models + disk)
         run: |
@@ -391,14 +391,22 @@ jobs:
 
       - name: Tear down
         if: always()
-        run: docker compose -f docker-compose.yml down -v || true
+        run: |
+          docker compose -f docker-compose.yml down -v || true
+          rm -f .env
 
-      - name: Upload deploy log
+      - name: Write sanitized staging status
+        if: always()
+        run: |
+          printf 'staging_status=%s\n' '${{ job.status }}' > staging-status.txt
+
+      - name: Upload sanitized staging status
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: staging-deploy-log
-          path: .env
+          name: staging-status
+          path: staging-status.txt
+          if-no-files-found: error
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 5. RELEASE — on git tags v*, create GitHub Release with artifacts + SBOM
