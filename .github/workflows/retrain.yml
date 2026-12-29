@@ -12,6 +12,12 @@ on:
     # 03:00 UTC every day — quiet hours for the Marjan plant floor.
     - cron: '0 3 * * *'
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/mrto/train_models.py'
+      - 'backend/tests/test_train_models_airfoil.py'
+      - '.github/workflows/retrain.yml'
 
 permissions:
   contents: read
@@ -74,7 +80,7 @@ jobs:
           for k, v in r["metrics"].items():
               print(f"  {k}: {v}")
           if not r["all_srs_quality_targets_met"]:
-              print("::warning::Some SRS quality targets not met — models still uploaded for review")
+              raise SystemExit("Some SRS quality targets not met; models are unqualified")
           PY
 
       - name: Run pytest suite (regression gate)
@@ -83,18 +89,27 @@ jobs:
           MRTO_MODELS_DIR: ${{ github.workspace }}/backend/models
           MRTO_DB_PATH: ${{ github.workspace }}/backend/ci_test.sqlite3
 
-      - name: Upload retrained models
-        if: always()
+      - name: Upload CI-qualified retrained models
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: nightly-models-${{ github.run_id }}
           path: backend/models/
+          if-no-files-found: error
+
+      - name: Upload failed-run diagnostic models (not qualified)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostic-unqualified-models-${{ github.run_id }}
+          path: backend/models/
+          retention-days: 7
 
       - name: Upload training report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nightly-report-${{ github.run_id }}
+          name: nightly-report-${{ job.status }}-${{ github.run_id }}
           path: backend/training_report_*.json
 
       - name: Notify on failure
