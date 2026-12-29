@@ -1,13 +1,15 @@
 # MRTO — Methanol Reformer Tube & Operation Optimizer
 
 سامانه هوشمند پایش سلامت لوله‌های ریفورمر و بهینه‌سازی نسبت بخار به کربن
-**پتروشیمی مرجان — سطح آمادگی فناوری TRL 5**
+**تحقیق و توسعه مستقل ریفورمر متانول — اثبات مفهوم آفلاین؛ TRL 5 در محیط مرتبط احراز نشده است.**
+
+این سامانه مربوط به ریفورمر است، نه پایلوت واحد تقطیر. از این مخزن نمی‌توان قرارداد، پذیرش پایلوت، راه‌اندازی یا عملکرد میدانی مشتری را نتیجه گرفت.
 
 ---
 
 ## 📌 معرفی محصول
 
-سامانه **MRTO** یک راهکار هوشمند مبتنی بر یادگیری ماشین برای واحد تولید متانول است که چهار مسئله کلیدی کوره ریفورمر را به صورت یکپارچه حل می‌کند:
+سامانه **MRTO** یک راهکار هوشمند مبتنی بر یادگیری ماشین برای واحد تولید متانول است که چهار مسئله کلیدی کوره ریفورمر را در دامنه اثبات مفهوم آفلاین بررسی می‌کند:
 
 1. **ماژول ۱ — پایش توزیع دما و شناسایی نقاط داغ لوله‌ها**
 2. **ماژول ۲ — برآورد عمر باقیمانده (RUL) و پیش‌بینی خرابی لوله‌ها**
@@ -91,7 +93,8 @@ echo "MRTO_JWT_SECRET=$(openssl rand -hex 32)" >> .env
 # health     → http://localhost:8080/api/v1/health
 ```
 
-### ۳) اجرا با Kubernetes (production)
+### ۳) نمونه تنظیمات Kubernetes (بدون تأیید آمادگی تولید)
+این نمونه برای آزمایش زیرساخت است، نه دستور استقرار در سایت عملیاتی.
 ```bash
 # apply manifests
 ./deploy/k8s/deploy.sh apply
@@ -154,25 +157,18 @@ python -m pytest tests -v --cov=mrto --cov-report=term-missing
 - ۳۲۰ لوله × ۲۴ ساعت × ۳۰ دقیقه sampling → ۷۶٬۸۰۰ رکورد دما
 
 ### داده واقعی صنعتی
-از پایگاه‌های عمومی UCI برای اعتبارسنجی مدل‌ها استفاده می‌شود:
-- **Airfoil Self-Noise** (NASA) — برای ماژول پایش دما
-- **Combined Cycle Power Plant (CCPP)** — برای ماژول بهینه‌سازی بازده
+داده‌های عمومی صنعتی غیرمتانول فقط پروکسی برای آزمایش pipeline هستند:
+- **Airfoil Self-Noise** — ۱۵۰۳ ردیف در اجرای ۲۹ دسامبر.
+- **Combined Cycle Power Plant (CCPP)** — در اجرای ۲۹ دسامبر خوانش ODS ناموفق؛ ماژول بهینه‌سازی ۴۰۰۰ نمونه مصنوعی و صفر نمونه واقعی متناظر داشت.
+- **Gas Turbine** — دسترسی منبع در اجرای اخیر خطای ۴۰۴ داشت.
 
 ---
 
-## 📈 نتایج آموزش (TRL 5)
+## 📈 نتایج آموزش آفلاین (۲۹ دسامبر ۲۰۲۶)
 
-| ماژول | معیار | مقدار | هدف SRS | وضعیت |
-|-------|------|-------|---------|------|
-| ۱. پایش دما | RMSE (°C) | ۳٫۰۹ | ≤ ۱۵ | ✅ |
-| ۱. پایش دما | R² | ۰٫۹۴۷ | ≥ ۰٫۸ | ✅ |
-| ۲. RUL | MAE (h) | ۶٬۹۵۹ | ≤ ۱۰٬۰۰۰ | ✅ |
-| ۲. RUL | AUC ۹۰d | ۱٫۰۰۰ | ≥ ۰٫۸۵ | ✅ |
-| ۳. بهینه‌سازی | خطای نسبی | ۰٫۸٪ | ≤ ۵٪ | ✅ |
-| ۳. بهینه‌سازی | R² بازده | ۰٫۹۹۱ | ≥ ۰٫۷ | ✅ |
-| ۴. مشعل/کاتالیست | AUC | ۱٫۰۰۰ | ≥ ۰٫۹۰ | ✅ |
+[CI تست و آموزش](https://github.com/parsasohrab1/inno-marjan-petrochemical/actions/runs/52504078683) و [بازآموزی ایزوله](https://github.com/parsasohrab1/inno-marjan-petrochemical/actions/runs/52504078711) موفق بودند؛ اهداف SRS فقط در دامنه داده مصنوعی/پروکسی برآورده شد. نتایج تاریخی را با ارزیابی فعلی یا عملکرد میدانی اشتباه نگیرید. [سند شواهد و محدودیت‌ها](TRL5_ASSESSMENT.md).
 
-**همه ۶ هدف کیفی SRS برآورده شد.** جزئیات: `training_report.json`
+[اجرای CI/CD اصلی](https://github.com/parsasohrab1/inno-marjan-petrochemical/actions/runs/52504492445) در مرحله آموزش و تست موفق و در راه‌اندازی Buildx ناموفق بود؛ انتشار ایمیج، امنیت، staging و release اجرا نشدند.
 
 ---
 
@@ -181,8 +177,8 @@ python -m pytest tests -v --cov=mrto --cov-report=term-missing
 cd backend
 python -m pytest tests -v --cov=mrto --cov-report=term-missing
 ```
-- **۴۸ تست** (unit + integration + ML + API)
-- **پوشش ۷۴٪** کل ماژول‌ها
+- **۱۰۷ تست موفق** در هر یک از دو اجرای آفلاین ذکرشده
+- **پوشش خطوط ۷۶٫۲۸٪** در CI
 
 ---
 
@@ -221,7 +217,7 @@ inno-marjan-petrochemical-/
 ├── docs/                          # BRS + SRS (docx + pdf)
 ├── tests/                         # traceability matrix
 ├── training_report.json           # quality metrics
-├── TRL5_ASSESSMENT.md             # TRL5 evaluation
+├── TRL5_ASSESSMENT.md             # Evidence scope and maturity limits
 ├── SECURITY.md                    # vulnerability disclosure + security features
 └── README.md                      # این فایل
 ```
@@ -238,7 +234,7 @@ inno-marjan-petrochemical-/
 - ✅ Audit log
 - ✅ bcrypt password hashing (12 rounds)
 - ✅ Rate limiting در nginx
-- ✅ Container image **cosign-signed** + **provenance attestation** + **SBOM**
+- پیکربندی CI برای امضای cosign، provenance و SBOM؛ موفقیت اجرای اخیر تأیید نشده
 - ✅ Trivy scan در CI
 - ✅ Non-root containers (UID 1000)
 - ✅ NetworkPolicy restricts backend ingress
@@ -249,11 +245,10 @@ inno-marjan-petrochemical-/
 این پروژه تحت مجوز MIT منتشر شده است.
 
 ## 👥 توسعه‌دهندگان
-- **پتروشیمی مرجان** — کارفرما
 - **شرکت پتروپالاسوس (Petropallasus)** — توسعه‌دهنده
 
 ## 📚 مستندات
 - [BRS — مستند کسب‌واره](docs/MRTO_BRS.pdf)
 - [SRS — مستند نیازمندی‌های نرم‌افزار](docs/MRTO_SRS.pdf)
-- [TRL5 ارزیابی سطح آمادگی فناوری](TRL5_ASSESSMENT.md)
+- [وضعیت شواهد و محدودیت آمادگی فناوری](TRL5_ASSESSMENT.md)
 - [SECURITY.md — سیاست امنیتی](SECURITY.md)
