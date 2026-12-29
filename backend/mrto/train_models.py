@@ -113,7 +113,7 @@ def _mix_into_burner(synthetic_b: pd.DataFrame, real_airfoil: pd.DataFrame | Non
     # load → tube vibration stress). Normalised to [0, 1].
     sp = real_airfoil["sound_pressure"].astype(float).values if "sound_pressure" in real_airfoil.columns \
         else rng.uniform(110, 140, n)
-    tube_stress = (sp - sp.min()) / max(sp.ptp(), 1e-9)
+    tube_stress = (sp - sp.min()) / max(np.ptp(sp), 1e-9)
     # Inefficiency = (low intensity AND high tube stress) OR (very low intensity).
     # Both must hold; this is a physical conjunction, not a single-feature threshold.
     intensity_arr = real_airfoil["intensity"].astype(float).clip(0.4, 1.3).values
@@ -140,7 +140,7 @@ def main(out_dir: str = "/home/z/my-project/download/mrto/data",
     os.makedirs(models_dir, exist_ok=True)
 
     print("=" * 70)
-    print("MRTO model training — TRL 5 (synthetic + real data)")
+    print("MRTO model training — synthetic + industrial proxy data")
     print("=" * 70)
 
     # 1. Synthetic data
@@ -215,7 +215,8 @@ def main(out_dir: str = "/home/z/my-project/download/mrto/data",
 
     # Save report
     report = {
-        "trl_level": 5,
+        "trl_level": None,
+        "validation_scope": "offline synthetic and industrial proxy data; not plant validation",
         "synthetic_data_rows": {
             "tubes": int(len(tubes)),
             "timeseries": int(len(ts)),

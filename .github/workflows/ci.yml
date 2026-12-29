@@ -90,7 +90,7 @@ jobs:
           for k, v in r["metrics"].items():
               print(f"  {k}: {v}")
           if not r["all_srs_quality_targets_met"]:
-              print("::warning::Some SRS quality targets not met")
+              raise SystemExit("Some SRS quality targets not met; models are unqualified")
           PY
 
       - name: Run pytest suite with coverage
@@ -133,12 +133,21 @@ jobs:
           name: training-report
           path: backend/training_report.json
 
-      - name: Upload trained models
-        if: always()
+      - name: Upload CI-qualified trained models
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: trained-models
           path: backend/models/
+          if-no-files-found: error
+
+      - name: Upload failed-run diagnostic models (not qualified)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostic-unqualified-models
+          path: backend/models/
+          retention-days: 7
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 2. BUILD-AND-PUSH — build multi-arch image, push to GHCR with provenance
